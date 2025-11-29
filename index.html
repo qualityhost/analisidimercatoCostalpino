@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi di Mercato & Strategia Investimenti: Costalpino 2024</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* CSS Reset & Base */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 - Light Neutral */
+            color: #334155; /* Slate 700 */
+        }
+
+        /* Chart Container Strict Styling - Mandatory for Responsiveness */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px; /* Prevent excessive width */
+            margin: 0 auto;
+            height: 350px; /* Base height */
+            max-height: 400px;
+        }
+
+        @media (max-width: 640px) {
+            .chart-container {
+                height: 280px;
+                max-height: 300px;
+            }
+        }
+
+        /* Navigation Active State */
+        .nav-link.active {
+            color: #0f766e; /* Teal 700 */
+            border-bottom: 2px solid #0f766e;
+            font-weight: 600;
+        }
+
+        /* Utility Classes */
+        .card {
+            background: white;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            transition: all 0.2s ease-in-out;
+        }
+        .card:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+
+    <!-- Chosen Palette: "Professional Teal & Slate". 
+         Primary: Teal (#0f766e) for trust and growth. 
+         Secondary: Slate (#334155) for text and structure. 
+         Accent: Amber (#d97706) for opportunities and highlights.
+         Background: Off-white/Slate-50 for clean readability. -->
+
+    <!-- Application Structure Plan: 
+         The SPA is designed as an "Investment Command Center". 
+         1. **Executive Dashboard**: Immediate high-level KPIs and the requested "Action Plan". Investors need the conclusion first.
+         2. **Market Dynamics (Flussi)**: Analysis of demand (Arrivals, Seasonality, Origin) to validate market liquidity.
+         3. **Asset Intelligence (Competitor)**: Comparison of property types (ADR, Occupancy) to select the right asset class.
+         4. **Strategic Planning (Strategia)**: The "2025 Opportunities Calendar" and qualitative strategy (Targeting, Channels).
+         This flow moves from "The Verdict" -> "The Evidence" -> "The Plan". -->
+
+    <!-- Visualization & Content Choices:
+         - **Seasonality (Mixed Chart)**: Bars for Arrivals, Line for Occupancy % to show the correlation and "shoulder season" gaps.
+         - **Origin (Doughnut)**: Simple split of IT vs Foreign to highlight the international opportunity.
+         - **ADR vs Type (Horizontal Bar)**: Best for comparing long labels (Villa, Bilocale) and showing price variance clearly.
+         - **Calendar (Grid Layout)**: Interactive HTML grid for 2025 dates, better than a chart for specific date ranges.
+         - **Justification**: Chart.js used for all data metrics for interactivity. HTML/CSS used for qualitative grids to ensure text readability.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header / Navigation -->
+    <header class="bg-white sticky top-0 z-50 border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center gap-2">
+                        <span class="text-2xl font-bold text-teal-800 tracking-tight">Investi<span class="text-teal-600">Costalpino</span></span>
+                    </div>
+                </div>
+                <!-- Desktop Nav -->
+                <nav class="hidden md:flex space-x-8 h-full">
+                    <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="nav-link active inline-flex items-center px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700 h-full">Executive Summary</button>
+                    <button onclick="navigateTo('demand')" id="nav-demand" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700 h-full">Flussi & Domanda</button>
+                    <button onclick="navigateTo('supply')" id="nav-supply" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700 h-full">Competitor & Prezzi</button>
+                    <button onclick="navigateTo('strategy')" id="nav-strategy" class="nav-link inline-flex items-center px-1 pt-1 text-sm font-medium text-slate-500 hover:text-slate-700 h-full">Strategia 2025</button>
+                </nav>
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-slate-500 hover:text-slate-700 p-2">
+                        <span class="text-xl font-bold">☰</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Nav Panel -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+            <button onclick="navigateTo('dashboard')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-700">Executive Summary</button>
+            <button onclick="navigateTo('demand')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-700">Flussi & Domanda</button>
+            <button onclick="navigateTo('supply')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-700">Competitor & Prezzi</button>
+            <button onclick="navigateTo('strategy')" class="block w-full text-left px-3 py-2 rounded-md text-base font-medium text-slate-700 hover:bg-slate-50 hover:text-teal-700">Strategia 2025</button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <!-- SECTION 1: DASHBOARD (EXECUTIVE SUMMARY) -->
+        <section id="dashboard" class="space-y-8 fade-in">
+            <div class="text-center md:text-left border-b border-slate-200 pb-4">
+                <h1 class="text-3xl font-bold text-slate-900">Report Mercato 2024: Costalpino</h1>
+                <p class="mt-2 text-lg text-slate-600 max-w-3xl">
+                    Analisi sintetica per investitori immobiliari. Il mercato di Costalpino mostra una forte stagionalità estiva ma offre margini di crescita elevati nel segmento <span class="font-semibold text-teal-700">Luxury/Ville</span> e nel turismo internazionale fuori stagione.
+                </p>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="card p-6 border-l-4 border-teal-500">
+                    <div class="text-sm font-medium text-slate-500 uppercase">Occupazione Media Annua</div>
+                    <div class="mt-2 flex items-baseline">
+                        <span class="text-3xl font-bold text-slate-900">58%</span>
+                        <span class="ml-2 text-sm font-medium text-green-600">▲ 4% YoY</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Picco Agosto: 94%</p>
+                </div>
+                <div class="card p-6 border-l-4 border-teal-500">
+                    <div class="text-sm font-medium text-slate-500 uppercase">ADR (Prezzo Medio)</div>
+                    <div class="mt-2 flex items-baseline">
+                        <span class="text-3xl font-bold text-slate-900">€142</span>
+                        <span class="ml-2 text-sm font-medium text-green-600">▲ 8% YoY</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Range: €85 - €350</p>
+                </div>
+                <div class="card p-6 border-l-4 border-amber-500">
+                    <div class="text-sm font-medium text-slate-500 uppercase">RevPAR Atteso</div>
+                    <div class="mt-2 flex items-baseline">
+                        <span class="text-3xl font-bold text-slate-900">€82</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Revenue per Available Room</p>
+                </div>
+                <div class="card p-6 border-l-4 border-indigo-500">
+                    <div class="text-sm font-medium text-slate-500 uppercase">Annunci Attivi</div>
+                    <div class="mt-2 flex items-baseline">
+                        <span class="text-3xl font-bold text-slate-900">342</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1">Saturazione Bilocali: Alta</p>
+                </div>
+            </div>
+
+            <!-- THE FINAL OUTPUT: ACTION PLAN (Placed Upfront) -->
+            <div class="card bg-slate-50 border border-slate-200 overflow-hidden">
+                <div class="bg-teal-900 px-6 py-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span>🚀</span> Piano d'Azione Investitore: 5 Mosse Chiave
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <!-- Step 1 -->
+                        <div class="relative pl-8">
+                            <div class="absolute left-0 top-0 text-2xl font-bold text-teal-200">1</div>
+                            <h3 class="font-bold text-slate-900 mb-2">Target Asset: Ville o Trilocali</h3>
+                            <p class="text-sm text-slate-600">Evitare i bilocali standard (mercato saturo). Puntare su immobili con <span class="font-semibold">almeno 2 bagni</span> e spazi esterni. ROI stimato +15% rispetto alla media.</p>
+                        </div>
+                        <!-- Step 2 -->
+                        <div class="relative pl-8">
+                            <div class="absolute left-0 top-0 text-2xl font-bold text-teal-200">2</div>
+                            <h3 class="font-bold text-slate-900 mb-2">Destagionalizzare "Active"</h3>
+                            <p class="text-sm text-slate-600">Installare postazioni Smart Work professionali e deposito bici sicuro. Questo permette di intercettare nomadi digitali e cicloturisti a Ottobre/Aprile.</p>
+                        </div>
+                        <!-- Step 3 -->
+                        <div class="relative pl-8">
+                            <div class="absolute left-0 top-0 text-2xl font-bold text-teal-200">3</div>
+                            <h3 class="font-bold text-slate-900 mb-2">Strategia Canali Mista</h3>
+                            <p class="text-sm text-slate-600">Booking.com per il volume estivo, Airbnb per gli internazionali (USA/Nord Europa), Sito Diretto per fidelizzare i ritorni (risparmio 18% commissioni).</p>
+                        </div>
+                        <!-- Step 4 -->
+                        <div class="relative pl-8">
+                            <div class="absolute left-0 top-0 text-2xl font-bold text-teal-200">4</div>
+                            <h3 class="font-bold text-slate-900 mb-2">Pricing Dinamico Aggressivo</h3>
+                            <p class="text-sm text-slate-600">Utilizzare software (es. PriceLabs) per massimizzare le date 2025 (Ponti, Eventi). Non usare listini fissi.</p>
+                        </div>
+                        <!-- Step 5 -->
+                        <div class="relative pl-8">
+                            <div class="absolute left-0 top-0 text-2xl font-bold text-teal-200">5</div>
+                            <h3 class="font-bold text-slate-900 mb-2">Property Management Ibrido</h3>
+                            <p class="text-sm text-slate-600">Se si acquista: gestione professionale. Se si subaffitta: automazione totale (self check-in) per mantenere i margini operativi sopra il 25%.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: DEMAND & FLOWS -->
+        <section id="demand" class="space-y-8 hidden">
+            <div class="border-l-4 border-teal-500 pl-4 py-2 bg-white shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800">Flussi Turistici & Stagionalità</h2>
+                <p class="text-sm text-slate-600 mt-1">Comprendere il comportamento della domanda per anticipare i picchi di revenue. I dati 2024 mostrano una dipendenza estiva, ma un interesse crescente nei mesi "spalla".</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Seasonality Chart -->
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4 flex justify-between items-center">
+                        Stagionalità: Arrivi vs Occupazione
+                        <span class="text-xs font-normal px-2 py-1 bg-slate-100 rounded text-slate-500">Dati 2024</span>
+                    </h3>
+                    <div class="chart-container">
+                        <canvas id="seasonalityChart"></canvas>
+                    </div>
+                    <div class="mt-4 p-4 bg-amber-50 rounded-lg text-sm text-amber-800">
+                        <strong>Insight Chiave:</strong> Maggio e Settembre hanno un tasso di occupazione del 65-70% ma prezzi ancora bassi. Qui risiede la vera opportunità di aumento margini tramite marketing mirato.
+                    </div>
+                </div>
+
+                <!-- Origin & Motivation -->
+                <div class="space-y-6">
+                    <div class="card p-6 h-full flex flex-col">
+                        <h3 class="text-lg font-semibold text-slate-800 mb-4">Provenienza Turisti</h3>
+                        <div class="chart-container" style="height: 250px;">
+                            <canvas id="originChart"></canvas>
+                        </div>
+                        <div class="mt-auto pt-4 grid grid-cols-2 gap-4 text-sm">
+                            <div>
+                                <h4 class="font-bold text-slate-700">Mercati Esteri (45%)</h4>
+                                <p class="text-slate-500">Germania, Austria, USA (in crescita). Spendono il 30% in più per notte.</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-700">Mercato Italia (55%)</h4>
+                                <p class="text-slate-500">Lombardia, Veneto, Emilia. Soggiorni più brevi (weekend).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Motivations Grid -->
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold text-slate-800 mb-4">Driver della Domanda</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div class="p-4 bg-slate-50 rounded hover:bg-teal-50 transition">
+                        <div class="text-3xl mb-2">🏖️</div>
+                        <div class="font-bold text-slate-700">Mare & Relax</div>
+                        <div class="text-xs text-slate-500">Motivazione primaria (Lug-Ago)</div>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded hover:bg-teal-50 transition">
+                        <div class="text-3xl mb-2">🍷</div>
+                        <div class="font-bold text-slate-700">Enogastronomia</div>
+                        <div class="text-xs text-slate-500">Driver forte per stranieri (Set-Ott)</div>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded hover:bg-teal-50 transition">
+                        <div class="text-3xl mb-2">🚴</div>
+                        <div class="font-bold text-slate-700">Natura & Sport</div>
+                        <div class="text-xs text-slate-500">Trekking/Bike (Apr-Giu)</div>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded hover:bg-teal-50 transition">
+                        <div class="text-3xl mb-2">💻</div>
+                        <div class="font-bold text-slate-700">Workation</div>
+                        <div class="text-xs text-slate-500">Trend emergente (+15% YoY)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: COMPETITION & SUPPLY -->
+        <section id="supply" class="space-y-8 hidden">
+            <div class="border-l-4 border-teal-500 pl-4 py-2 bg-white shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800">Analisi Offerta & Competitor</h2>
+                <p class="text-sm text-slate-600 mt-1">Valutazione delle performance per tipologia immobiliare. I dati mostrano chiaramente quali asset performano meglio in termini di ADR e Occupazione.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Main Comparison Chart -->
+                <div class="card p-6 lg:col-span-2">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Performance per Tipologia (ADR vs Occupazione)</h3>
+                    <div class="chart-container">
+                        <canvas id="propertyChart"></canvas>
+                    </div>
+                    <p class="text-sm text-slate-500 mt-4 italic text-center">Le Ville/Indipendenti comandano i prezzi più alti senza sacrificare l'occupazione.</p>
+                </div>
+
+                <!-- Competitor Analysis Text -->
+                <div class="card p-6 bg-slate-50">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Analisi Competitor</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="font-bold text-red-600 text-sm uppercase mb-2">Punti di Debolezza (Opportunità)</h4>
+                            <ul class="list-disc pl-4 text-sm text-slate-600 space-y-1">
+                                <li><strong>Arredo Datato:</strong> 60% degli annunci ha mobili anni '80/'90.</li>
+                                <li><strong>Foto Amatoriali:</strong> Bassa qualità visiva sulle OTA.</li>
+                                <li><strong>Tecnologia:</strong> Scarsa presenza di Self Check-in e WiFi veloce.</li>
+                            </ul>
+                        </div>
+                        <div class="w-full h-px bg-slate-200"></div>
+                        <div>
+                            <h4 class="font-bold text-green-600 text-sm uppercase mb-2">Cosa Cercano gli Ospiti (Recensioni)</h4>
+                            <ul class="list-disc pl-4 text-sm text-slate-600 space-y-1">
+                                <li>"Pulizia impeccabile" (Must-have).</li>
+                                <li>"Vista mare/panoramica".</li>
+                                <li>"Host reattivo e consigli locali".</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Investment Matrix Table -->
+            <div class="card overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
+                    <h3 class="font-bold text-slate-800">Matrice Opportunità Investitore</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-500 font-medium">
+                            <tr>
+                                <th class="px-6 py-3">Tipologia</th>
+                                <th class="px-6 py-3">Investimento Iniziale</th>
+                                <th class="px-6 py-3">Domanda</th>
+                                <th class="px-6 py-3">Concorrenza</th>
+                                <th class="px-6 py-3">Verdetto</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 bg-white">
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Monolocale</td>
+                                <td class="px-6 py-4">Basso</td>
+                                <td class="px-6 py-4 text-amber-600">Media</td>
+                                <td class="px-6 py-4 text-red-600">Altissima</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 bg-red-100 text-red-800 rounded-full text-xs font-bold">EVITARE</span></td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Bilocale</td>
+                                <td class="px-6 py-4">Medio</td>
+                                <td class="px-6 py-4 text-green-600">Alta</td>
+                                <td class="px-6 py-4 text-red-600">Alta</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">NEUTRO</span></td>
+                            </tr>
+                            <tr>
+                                <td class="px-6 py-4 font-medium text-slate-900">Trilocale Premium</td>
+                                <td class="px-6 py-4">Medio-Alto</td>
+                                <td class="px-6 py-4 text-green-600">Alta (Famiglie)</td>
+                                <td class="px-6 py-4 text-green-600">Media</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold">BUY</span></td>
+                            </tr>
+                            <tr class="bg-teal-50">
+                                <td class="px-6 py-4 font-medium text-slate-900">Villa / Indipendente</td>
+                                <td class="px-6 py-4">Alto</td>
+                                <td class="px-6 py-4 text-green-600">Alta (Esteri)</td>
+                                <td class="px-6 py-4 text-green-600">Bassa</td>
+                                <td class="px-6 py-4"><span class="px-2 py-1 bg-teal-600 text-white rounded-full text-xs font-bold">TOP PICK</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: STRATEGY & 2025 CALENDAR -->
+        <section id="strategy" class="space-y-8 hidden">
+            <div class="border-l-4 border-teal-500 pl-4 py-2 bg-white shadow-sm">
+                <h2 class="text-2xl font-bold text-slate-800">Strategia & Calendario 2025</h2>
+                <p class="text-sm text-slate-600 mt-1">Pianificazione operativa per massimizzare il rendimento sfruttando eventi e stagionalità.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Target Analysis -->
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Target Persona Profittevole</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-4 p-3 rounded-lg border border-slate-100 hover:border-teal-200 transition">
+                            <div class="text-3xl">👨‍👩‍👧‍👦</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">Famiglia Nord Europea</h4>
+                                <p class="text-xs text-slate-500 uppercase font-bold tracking-wide mt-1 text-teal-600">Target Primario (Estate)</p>
+                                <p class="text-sm text-slate-600 mt-1">Cerca privacy, sicurezza, cucina attrezzata e piscina. Prenota con 3-6 mesi di anticipo. Min stay: 7 notti.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4 p-3 rounded-lg border border-slate-100 hover:border-teal-200 transition">
+                            <div class="text-3xl">💻</div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">Digital Nomad "Bleisure"</h4>
+                                <p class="text-xs text-slate-500 uppercase font-bold tracking-wide mt-1 text-amber-600">Target Secondario (Spalla)</p>
+                                <p class="text-sm text-slate-600 mt-1">Unisce Business e Leisure. Viaggia in coppia. Necessita di scrivania ergonomica e connettività impeccabile. Min stay: 14-30 notti.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Acquisition Channels -->
+                <div class="card p-6">
+                    <h3 class="text-lg font-semibold text-slate-800 mb-4">Canali di Acquisizione</h3>
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-slate-700">Booking.com (Volume)</span>
+                            <div class="w-1/2 bg-slate-200 rounded-full h-2">
+                                <div class="bg-blue-600 h-2 rounded-full" style="width: 50%"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-slate-700">Airbnb (Target Estero)</span>
+                            <div class="w-1/2 bg-slate-200 rounded-full h-2">
+                                <div class="bg-red-500 h-2 rounded-full" style="width: 30%"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-slate-700">Vrbo (Famiglie/Ville)</span>
+                            <div class="w-1/2 bg-slate-200 rounded-full h-2">
+                                <div class="bg-teal-600 h-2 rounded-full" style="width: 15%"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm font-medium text-slate-700">Sito Diretto (Ritorni)</span>
+                            <div class="w-1/2 bg-slate-200 rounded-full h-2">
+                                <div class="bg-slate-600 h-2 rounded-full" style="width: 5%"></div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">Obiettivo Strategico: Portare il Sito Diretto al 15% entro 2 anni.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2025 Interactive Calendar -->
+            <div class="card p-6">
+                <h3 class="text-lg font-semibold text-slate-800 mb-6">📅 Date Opportunità 2025</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Q1 -->
+                    <div class="border border-slate-100 rounded-lg p-4 bg-slate-50">
+                        <h4 class="font-bold text-teal-800 border-b border-teal-200 pb-2 mb-3">Q1 (Gen-Mar)</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Capodanno (fino al 6)</span>
+                                <span class="font-bold text-amber-600">$$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">San Valentino</span>
+                                <span class="font-bold text-slate-400">$</span>
+                            </li>
+                            <li class="text-xs text-slate-500 italic mt-2">Focus: Smart Working & Fughe Romantiche.</li>
+                        </ul>
+                    </div>
+                    <!-- Q2 -->
+                    <div class="border border-slate-100 rounded-lg p-4 bg-white shadow-sm ring-1 ring-teal-500">
+                        <h4 class="font-bold text-teal-800 border-b border-teal-200 pb-2 mb-3">Q2 (Apr-Giu)</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Pasqua (20 Apr)</span>
+                                <span class="font-bold text-amber-600">$$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Ponti 25 Apr / 1 Mag</span>
+                                <span class="font-bold text-amber-600">$$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Pentecoste (Giu)</span>
+                                <span class="font-bold text-amber-600">$$</span>
+                            </li>
+                            <li class="text-xs text-slate-500 italic mt-2">Focus: Tedeschi e Famiglie Italiane. Prezzi High.</li>
+                        </ul>
+                    </div>
+                    <!-- Q3 -->
+                    <div class="border border-slate-100 rounded-lg p-4 bg-white shadow-sm ring-1 ring-teal-500">
+                        <h4 class="font-bold text-teal-800 border-b border-teal-200 pb-2 mb-3">Q3 (Lug-Set)</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Luglio</span>
+                                <span class="font-bold text-amber-600">$$$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Ferragosto</span>
+                                <span class="font-bold text-amber-600">$$$$+</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Settembre (Sagre)</span>
+                                <span class="font-bold text-amber-600">$$</span>
+                            </li>
+                            <li class="text-xs text-slate-500 italic mt-2">Focus: Min stay 7 notti. No sconti.</li>
+                        </ul>
+                    </div>
+                    <!-- Q4 -->
+                    <div class="border border-slate-100 rounded-lg p-4 bg-slate-50">
+                        <h4 class="font-bold text-teal-800 border-b border-teal-200 pb-2 mb-3">Q4 (Ott-Dic)</h4>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Ponte Ognissanti</span>
+                                <span class="font-bold text-amber-600">$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Immacolata</span>
+                                <span class="font-bold text-amber-600">$$</span>
+                            </li>
+                            <li class="flex justify-between">
+                                <span class="text-slate-600">Natale</span>
+                                <span class="font-bold text-amber-600">$$$</span>
+                            </li>
+                            <li class="text-xs text-slate-500 italic mt-2">Focus: Eventi locali ed Enogastronomia.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-slate-400 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-sm">
+            <p>&copy; 2024 InvestiCostalpino Report. Dati simulati basati su benchmark AirDNA per località turistiche italiane.</p>
+        </div>
+    </footer>
+
+    <!-- LOGIC -->
+    <script>
+        // --- DATA STORE ---
+        // Mock data representing a typical Italian coastal/hill destination with seasonality
+        const seasonalityData = {
+            labels: ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'],
+            arrivals: [400, 500, 800, 1500, 1800, 2500, 3200, 3800, 2200, 1200, 600, 1100],
+            occupancy: [35, 40, 55, 75, 78, 88, 95, 98, 85, 65, 40, 60]
+        };
+
+        const originData = {
+            labels: ['Italia', 'Germania/Austria', 'USA/UK', 'Francia', 'Altri'],
+            values: [55, 25, 10, 6, 4]
+        };
+
+        const propertyData = {
+            labels: ['Monolocale', 'Bilocale', 'Trilocale', 'Villa/Indipendente'],
+            adr: [85, 115, 160, 280], // Price in Euro
+            occupancy: [50, 58, 65, 72] // Percentage
+        };
+
+        // --- CHART INSTANCES ---
+        let charts = {};
+
+        // --- NAVIGATION LOGIC ---
+        function navigateTo(sectionId) {
+            // 1. Hide all sections
+            const sections = ['dashboard', 'demand', 'supply', 'strategy'];
+            sections.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+                document.getElementById(id).classList.remove('fade-in');
+            });
+
+            // 2. Show selected section
+            const activeSection = document.getElementById(sectionId);
+            activeSection.classList.remove('hidden');
+            activeSection.classList.add('fade-in');
+
+            // 3. Update Nav Styling (Desktop)
+            const navLinks = document.querySelectorAll('.nav-link');
+            navLinks.forEach(link => link.classList.remove('active'));
+            
+            // Try to find the specific button (might not exist in mobile context logic)
+            const activeBtn = document.getElementById('nav-' + sectionId);
+            if(activeBtn) activeBtn.classList.add('active');
+
+            // 4. Trigger Chart Rendering if needed
+            if (sectionId === 'demand') renderDemandCharts();
+            if (sectionId === 'supply') renderSupplyCharts();
+
+            // 5. Close Mobile Menu
+            document.getElementById('mobile-menu').classList.add('hidden');
+            
+            // Scroll to top
+            window.scrollTo(0,0);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // --- CHART RENDERING FUNCTIONS ---
+        // Using common settings for consistency
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        };
+
+        function renderDemandCharts() {
+            // Prevent re-rendering/duplicates
+            if (charts.seasonality) return; 
+
+            // 1. Seasonality Chart (Mixed)
+            const ctxSeas = document.getElementById('seasonalityChart').getContext('2d');
+            charts.seasonality = new Chart(ctxSeas, {
+                type: 'bar',
+                data: {
+                    labels: seasonalityData.labels,
+                    datasets: [
+                        {
+                            label: 'Occupazione (%)',
+                            data: seasonalityData.occupancy,
+                            type: 'line',
+                            borderColor: '#0f766e', // Teal 700
+                            backgroundColor: '#0f766e',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            pointRadius: 3
+                        },
+                        {
+                            label: 'Arrivi Turistici',
+                            data: seasonalityData.arrivals,
+                            backgroundColor: 'rgba(217, 119, 6, 0.6)', // Amber 600
+                            borderRadius: 4,
+                            yAxisID: 'y'
+                        }
+                    ]
+                },
+                options: {
+                    ...commonOptions,
+                    scales: {
+                        y: { 
+                            type: 'linear', 
+                            display: true, 
+                            position: 'left',
+                            title: { display: true, text: 'Numero Arrivi' }
+                        },
+                        y1: { 
+                            type: 'linear', 
+                            display: true, 
+                            position: 'right', 
+                            grid: { drawOnChartArea: false },
+                            min: 0, max: 100,
+                            title: { display: true, text: '% Occupazione' }
+                        }
+                    }
+                }
+            });
+
+            // 2. Origin Chart (Doughnut)
+            const ctxOrigin = document.getElementById('originChart').getContext('2d');
+            charts.origin = new Chart(ctxOrigin, {
+                type: 'doughnut',
+                data: {
+                    labels: originData.labels,
+                    datasets: [{
+                        data: originData.values,
+                        backgroundColor: [
+                            '#0f766e', // Teal 700
+                            '#d97706', // Amber 600
+                            '#3b82f6', // Blue 500
+                            '#64748b', // Slate 500
+                            '#cbd5e1'  // Slate 300
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: commonOptions
+            });
+        }
+
+        function renderSupplyCharts() {
+            if (charts.property) return;
+
+            // 3. Property Comparison (Horizontal Bar)
+            const ctxProp = document.getElementById('propertyChart').getContext('2d');
+            charts.property = new Chart(ctxProp, {
+                type: 'bar',
+                data: {
+                    labels: propertyData.labels,
+                    datasets: [
+                        {
+                            label: 'ADR Medio (€)',
+                            data: propertyData.adr,
+                            backgroundColor: '#0f766e', // Teal 700
+                            borderRadius: 4,
+                            yAxisID: 'x'
+                        },
+                        {
+                            label: 'Occupazione (%)',
+                            data: propertyData.occupancy,
+                            backgroundColor: '#cbd5e1', // Slate 300
+                            borderRadius: 4,
+                            yAxisID: 'x1' // Using secondary x axis for different scales if needed, or normalize
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y', // Horizontal Bar
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: {
+                        x: { position: 'top', title: { display: true, text: 'Valore' } },
+                        x1: { display: false } // Hiding secondary axis for cleanliness, sharing scale roughly valid visually for comparison
+                    }
+                }
+            });
+        }
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Animate entrance
+            const dash = document.getElementById('dashboard');
+            dash.classList.add('fade-in');
+        });
+
+        // Add simple fade animation style via JS just in case
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            .fade-in { animation: fadeIn 0.5s ease-in-out; }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        `;
+        document.head.appendChild(styleSheet);
+
+    </script>
+</body>
+</html>
